@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1fixcl Launcher - UA55NU7100</title>
+<style>
+  :root {
+    --bg: #05070c;
+    --panel: rgba(15, 22, 36, 0.88);
+    --panel-active: rgba(25, 37, 58, 0.96);
+    --border: rgba(148, 163, 184, 0.22);
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 34px 52px;
+    position: relative;
+  }
+
+  .ambient-bg {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.14), transparent 45%),
+      radial-gradient(circle at 15% 85%, rgba(99, 102, 241, 0.12), transparent 45%);
+    z-index: 0;
+    pointer-events: none;
+    transform: translateZ(0);
+  }
+
+  /* طبقة الخمول والخلفيات المتغيرة */
+  #idle-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: #030508;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 50px 64px;
+  }
+
+  body.is-idle #idle-screen {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .idle-slide {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 1s ease;
+    will-change: opacity;
+  }
+
+  .idle-slide.active {
+    opacity: 0.72;
+  }
+
+  .idle-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(3, 5, 8, 0.92), rgba(3, 5, 8, 0.25) 60%, rgba(3, 5, 8, 0.6));
+    pointer-events: none;
+  }
+
+  .idle-info {
+    position: relative;
+    z-index: 2;
+  }
+
+  #idle-clock {
+    font-size: 5.5rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  #idle-prayer-line {
+    margin-top: 12px;
+    font-size: 1.5rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* الواجهة الرئيسية */
+  #app-root {
+    position: relative;
+    z-index: 10;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  body.is-idle #app-root {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .clock-wrap .time {
+    font-size: 3.2rem;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+
+  .clock-wrap .date {
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .net-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 16px;
+  }
+
+  .net-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+
+  .net-dot.offline {
+    background: var(--warn);
+  }
+
+  .net-btn {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 11px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .net-btn:hover, .net-btn:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  .prayer-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .next-box {
+    border-left: 1px solid var(--border);
+    padding-left: 20px;
+  }
+
+  .next-box span {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .next-box strong {
+    font-size: 1.55rem;
+    color: var(--accent);
+  }
+
+  .prayers-row {
+    display: flex;
+    gap: 16px;
+  }
+
+  .p-cell {
+    text-align: center;
+    padding: 6px 10px;
+    border-radius: 12px;
+  }
+
+  .p-cell.next {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid var(--accent);
+  }
+
+  .p-cell .n {
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .p-cell .t {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  /* شبكة التطبيقات */
+  .grid-title {
+    font-size: 1.3rem;
+    color: var(--muted);
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+
+  .apps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 22px;
+  }
+
+  .tile {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    height: 190px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    will-change: transform;
+  }
+
+  .tile.focused {
+    transform: translateY(-6px) scale(1.03);
+    border-color: var(--accent);
+    background: var(--panel-active);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  }
+
+  .tile-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    font-weight: 800;
+  }
+
+  .tile-label {
+    font-size: 1.28rem;
+    font-weight: 700;
+  }
+
+  .bg-yt { background: #dc2626; }
+  .bg-dc { background: #4f46e5; }
+  .bg-x { background: #1e293b; border: 1px solid #475569; }
+  .bg-exit { background: #0284c7; }
+
+  /* شريط الأذكار */
+  .azkar-strip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 15px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .azkar-tag {
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  #azkar-line {
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: center;
+    flex: 1;
+  }
+
+  #toast {
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 10px 24px;
+    border-radius: 12px;
+    font-size: 1.02rem;
+    z-index: 70;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    max-width: 90vw;
+    text-align: center;
+  }
+
+  #toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+  <div id="toast"></div>
+
+  <div id="idle-screen">
+    <div class="idle-slide active" style="background-image: url('https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1920&q=80');"></div>
+    <div class="idle-slide" style="background-image: url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1920&q=80');"></div>
+    <div class="idle-slide" style="background-image: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80');"></div>
+    <div class="idle-slide" style="background-image: url('https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=80');"></div>
+    <div class="idle-scrim"></div>
+    <div class="idle-info">
+      <div id="idle-clock">00:00</div>
+      <div id="idle-prayer-line">جاري تحديث مواقيت الصلاة...</div>
+    </div>
+  </div>
+
+  <div id="app-root">
+    <div class="header">
+      <div class="clock-wrap">
+        <div class="time" id="clock-now">00:00</div>
+        <div class="date" id="date-now">...</div>
+      </div>
+
+      <div class="net-bar">
+        <span class="net-dot" id="net-dot"></span>
+        <span id="net-status">متصل بالنت</span>
+        <button class="net-btn" id="btn-check-net" type="button">فحص الشبكة</button>
+        <button class="net-btn" id="btn-open-net" type="button">إعدادات النت</button>
+      </div>
+
+      <div class="prayer-box">
+        <div class="next-box">
+          <span id="next-label">الصلاة القادمة</span>
+          <strong id="next-timer">--:--:--</strong>
+        </div>
+        <div class="prayers-row">
+          <div class="p-cell" id="p-Fajr"><div class="n">الفجر</div><div class="t">--:--</div></div>
+          <div class="p-cell" id="p-Dhuhr"><div class="n">الظهر</div><div class="t">--:--</div></div>
+          <div class="p-cell" id="p-Asr"><div class="n">العصر</div><div class="t">--:--</div></div>
+          <div class="p-cell" id="p-Maghrib"><div class="n">المغرب</div><div class="t">--:--</div></div>
+          <div class="p-cell" id="p-Isha"><div class="n">العشاء</div><div class="t">--:--</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="grid-title">لانشر النظام (UA55NU7100)</div>
+      <div class="apps-grid" id="apps-grid">
+        <div class="tile focused" data-action="youtube">
+          <div class="tile-badge bg-yt">▶</div>
+          <div class="tile-label">YouTube</div>
+        </div>
+        <div class="tile" data-action="discord">
+          <div class="tile-badge bg-dc">💬</div>
+          <div class="tile-label">Discord</div>
+        </div>
+        <div class="tile" data-action="x">
+          <div class="tile-badge bg-x">𝕏</div>
+          <div class="tile-label">X</div>
+        </div>
+        <div class="tile" data-action="exit">
+          <div class="tile-badge bg-exit">↺</div>
+          <div class="tile-label">Exit للواجهة</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="azkar-strip">
+      <div class="azkar-tag">أذكار</div>
+      <div id="azkar-line">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ ، سُبْحَانَ اللَّهِ الْعَظِيمِ</div>
+    </div>
+  </div>
+
+<script>
+  const IDLE_AFTER_MS = 20 * 60 * 1000;
+  const SLIDE_EVERY_MS = 20 * 60 * 1000;
+  const COLS = 4;
+
+  const azkar = [
+    "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+    "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+    "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+    "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ"
+  ];
+
+  let prayerTimings = null;
+  let focusIdx = 0;
+  let idleTimer = null;
+  let slideTimer = null;
+  let slideIdx = 0;
+  let azkarIdx = 0;
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function updateNetUI() {
+    const online = navigator.onLine;
+    const dot = document.getElementById('net-dot');
+    const txt = document.getElementById('net-status');
+    dot.classList.toggle('offline', !online);
+    txt.textContent = online ? 'متصل بالنت' : 'غير متصل بالنت';
+  }
+
+  function checkNetwork() {
+    updateNetUI();
+    if (navigator.onLine) {
+      toast('الاتصال بالشبكة متاح — جاري تحديث مواقيت الصلاة');
+      loadPrayers();
+    } else {
+      toast('لا يوجد اتصال بالشبكة حالياً — تحقق من الواي فاي أو الكابل');
+    }
+  }
+
+  function openNetworkSettings() {
+    if (typeof tizen !== 'undefined' && tizen.application && tizen.application.launch) {
+      try {
+        tizen.application.launch('com.samsung.tv.settings', null, () => {
+          toast('افتح Settings ثم General ثم Network من الريموت');
+        });
+        return;
+      } catch (_) {}
+    }
+    toast('من ريموت التلفزيون: اضغط Settings ثم General ثم Network للاتصال بالنت');
+  }
+
+  function returnToOwnHome() {
+    exitIdle();
+    setFocus(0);
+    if (window.location.hash !== '#home') {
+      window.location.hash = '#home';
+    }
+    window.scrollTo(0, 0);
+    resetIdle();
+    toast('تمت العودة إلى واجهتك الرئيسية');
+  }
+
+  function tickClock() {
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const txt = `${hh}:${mm}`;
+    document.getElementById('clock-now').textContent = txt;
+    document.getElementById('idle-clock').textContent = txt;
+    document.getElementById('date-now').textContent = d.toLocaleDateString('ar-SA', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+  }
+
+  async function loadPrayers() {
+    try {
+      const r = await fetch('https://api.aladhan.com/v1/timings?latitude=24.0895&longitude=38.0618&method=4');
+      const j = await r.json();
+      prayerTimings = j.data.timings;
+      for (const k of ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
+        const cell = document.querySelector(`#p-${k} .t`);
+        if (cell) cell.textContent = prayerTimings[k];
+      }
+      tickCountdown();
+    } catch (_) {
+      document.getElementById('next-label').textContent = 'مواقيت الصلاة (أوفلاين)';
+    }
+  }
+
+  function tickCountdown() {
+    if (!prayerTimings) return;
+    const ar = { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' };
+    const order = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    const now = new Date();
+    let targetKey = null;
+    let diff = Infinity;
+
+    document.querySelectorAll('.p-cell').forEach(c => c.classList.remove('next'));
+
+    for (const k of order) {
+      const [h, m] = prayerTimings[k].split(':').map(Number);
+      const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+      if (dt > now) {
+        targetKey = k;
+        diff = dt - now;
+        break;
+      }
+    }
+
+    if (!targetKey) {
+      targetKey = 'Fajr';
+      const [h, m] = prayerTimings.Fajr.split(':').map(Number);
+      const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, h, m, 0);
+      diff = tmr - now;
+    }
+
+    document.getElementById(`p-${targetKey}`).classList.add('next');
+    const sec = Math.floor(diff / 1000);
+    const hStr = String(Math.floor(sec / 3600)).padStart(2, '0');
+    const mStr = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    const sStr = String(sec % 60).padStart(2, '0');
+    const line = `باقي على صلاة ${ar[targetKey]}: ${hStr}:${mStr}:${sStr}`;
+    document.getElementById('next-label').textContent = `باقي على ${ar[targetKey]}`;
+    document.getElementById('next-timer').textContent = `${hStr}:${mStr}:${sStr}`;
+    document.getElementById('idle-prayer-line').textContent = line;
+  }
+
+  function setFocus(idx) {
+    const tiles = document.querySelectorAll('.tile');
+    focusIdx = (idx + tiles.length) % tiles.length;
+    tiles.forEach((t, i) => t.classList.toggle('focused', i === focusIdx));
+  }
+
+  function runTile(action) {
+    if (action === 'youtube') {
+      if (typeof tizen !== 'undefined' && tizen.application && tizen.application.launch) {
+        try {
+          tizen.application.launch('9Ur5IzDKqV.TizenYouTube', null, () => {
+            window.open('https://www.youtube.com/tv', '_blank');
+          });
+          return;
+        } catch (_) {}
+      }
+      window.open('https://www.youtube.com/tv', '_blank');
+    } else if (action === 'discord') {
+      window.open('https://discord.com/app', '_blank');
+      toast('Discord يعمل بدون إغلاق وقت الخمول');
+    } else if (action === 'x') {
+      window.open('https://x.com', '_blank');
+    } else if (action === 'exit') {
+      returnToOwnHome();
+    }
+  }
+
+  function nextSlide() {
+    const slides = document.querySelectorAll('.idle-slide');
+    if (!slides.length) return;
+    slides[slideIdx].classList.remove('active');
+    slideIdx = (slideIdx + 1) % slides.length;
+    slides[slideIdx].classList.add('active');
+  }
+
+  function enterIdle() {
+    document.body.classList.add('is-idle');
+    clearInterval(slideTimer);
+    slideTimer = setInterval(nextSlide, SLIDE_EVERY_MS);
+  }
+
+  function exitIdle() {
+    document.body.classList.remove('is-idle');
+    clearInterval(slideTimer);
+  }
+
+  function resetIdle() {
+    if (document.body.classList.contains('is-idle')) {
+      exitIdle();
+    }
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(enterIdle, IDLE_AFTER_MS);
+  }
+
+  document.getElementById('btn-check-net').addEventListener('click', () => {
+    resetIdle();
+    checkNetwork();
+  });
+
+  document.getElementById('btn-open-net').addEventListener('click', () => {
+    resetIdle();
+    openNetworkSettings();
+  });
+
+  window.addEventListener('online', updateNetUI);
+  window.addEventListener('offline', updateNetUI);
+
+  document.addEventListener('keydown', (e) => {
+    const wasIdle = document.body.classList.contains('is-idle');
+    resetIdle();
+    if (wasIdle) return;
+
+    const total = document.querySelectorAll('.tile').length;
+    if (e.keyCode === 37 || e.key === 'ArrowLeft') {
+      setFocus(focusIdx + 1);
+    } else if (e.keyCode === 39 || e.key === 'ArrowRight') {
+      setFocus(focusIdx - 1);
+    } else if (e.keyCode === 38 || e.key === 'ArrowUp') {
+      setFocus((focusIdx - COLS + total) % total);
+    } else if (e.keyCode === 40 || e.key === 'ArrowDown') {
+      setFocus((focusIdx + COLS) % total);
+    } else if (e.keyCode === 13 || e.key === 'Enter') {
+      const action = document.querySelectorAll('.tile')[focusIdx].getAttribute('data-action');
+      runTile(action);
+    } else if (e.keyCode === 10009 || e.key === 'Backspace' || e.key === 'Escape') {
+      e.preventDefault();
+      returnToOwnHome();
+    }
+  });
+
+  document.querySelectorAll('.tile').forEach((tile, i) => {
+    tile.addEventListener('click', () => {
+      setFocus(i);
+      resetIdle();
+      runTile(tile.getAttribute('data-action'));
+    });
+  });
+
+  setInterval(() => {
+    azkarIdx = (azkarIdx + 1) % azkar.length;
+    document.getElementById('azkar-line').textContent = azkar[azkarIdx];
+  }, 15000);
+
+  updateNetUI();
+  tickClock();
+  setInterval(tickClock, 1000);
+  loadPrayers();
+  setInterval(tickCountdown, 1000);
+  resetIdle();
+</script>
+</body>
+</html>
